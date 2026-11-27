@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# win-ssh -- reach the Windows PC through your relay (command channel)
+#
+# Path: this host -> relay (ProxyJump) -> reverse tunnel 127.0.0.1:2222
+#       -> the PC's OpenSSH Server. Host entries live in ssh_config.example.
+# Usage:
+#   win-ssh                      # interactive login
+#   win-ssh "hostname"           # run one command (read-only is fine directly)
+#   win-ssh run "Build.bat"      # run via agent-run.ps1 on the PC
+#                                # (lease check + ops log; required for changes)
+# Config: copy agent-side/config.example.env to ~/.config/muse-agent/config.env
+set -euo pipefail
+
+CONFIG="${MUSE_AGENT_CONFIG:-$HOME/.config/muse-agent/config.env}"
+if [ ! -f "$CONFIG" ]; then
+  echo "missing config: $CONFIG (copy agent-side/config.example.env there and fill it in)" >&2
+  exit 2
+fi
+# shellcheck disable=SC1090
+source "$CONFIG"
+: "${AGENT_ID:?set AGENT_ID in config}"
+: "${WIN_USER:?set WIN_USER in config}"
+: "${SSH_CONFIG:?set SSH_CONFIG in config}"
+: "${AGENT_DIR_ON_PC:?set AGENT_DIR_ON_PC in config, e.g. C:\\Users\\you\\muse-agent}"
+
+if [ "${1:-}" = "run" ]; then
+  shift
+  CMD="${1:?usage: win-ssh run \"<command>\"}"
+  exec ssh -F "$SSH_CONFIG" "$WIN_USER@winpc" \
+    "powershell -NoProfile -ExecutionPolicy Bypass -File $AGENT_DIR_ON_PC\\agent-run.ps1 -Command \"$CMD\" -AgentId $AGENT_ID"
+else
+  exec ssh -F "$SSH_CONFIG" "$WIN_USER@winpc" "$@"
+fi

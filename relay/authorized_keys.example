@@ -1,0 +1,5 @@
+# One line per PC, in ~tunnel/.ssh/authorized_keys on the relay (mode 600).
+# Replace the key body with the PUBLIC key from tools/generate-keys.* -- never a private key.
+restrict,port-forwarding,permitlisten="localhost:2222",permitlisten="localhost:18792" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExamplePublicKeyMaterialOnlyNotARealKey pc-tunnel
+# Optional, only if you forward a loopback-only VNC server as well:
+# restrict,port-forwarding,permitlisten="localhost:2222",permitlisten="localhost:18792",permitlisten="localhost:15900" ssh-ed25519 AAAAC3... pc-tunnel

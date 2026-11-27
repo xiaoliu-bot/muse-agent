@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# win-screen -- call the PC screen agent's HTTP API (screen channel)
+#
+# Path: a local forward 127.0.0.1:18793 -> relay -> reverse tunnel
+#       -> the PC's 127.0.0.1:18792. The Bearer token only ever travels
+#       inside SSH tunnels and on loopback.
+# Usage:
+#   win-screen /status                  # GET, read-only, no lease needed
+#   win-screen /screenshot              # GET, returns base64 JPEG JSON
+#   win-screen /lease/status            # GET
+#   win-screen POST /lease/claim '{"task":"..."}'
+# Config: see agent-side/config.example.env. Token file must be mode 0600.
+set -euo pipefail
+
+CONFIG="${MUSE_AGENT_CONFIG:-$HOME/.config/muse-agent/config.env}"
+if [ ! -f "$CONFIG" ]; then
+  echo "missing config: $CONFIG (copy agent-side/config.example.env there and fill it in)" >&2
+  exit 2
+fi
+# shellcheck disable=SC1090
+source "$CONFIG"
+: "${AGENT_ID:?set AGENT_ID in config}"
+: "${SCREEN_TOKEN_FILE:?set SCREEN_TOKEN_FILE in config}"
+: "${RELAY_SSH_TARGET:?set RELAY_SSH_TARGET in config, e.g. ubuntu@relay.example.com}"
+: "${RELAY_SSH_PORT:=443}"
+: "${RELAY_LOGIN_KEY:?set RELAY_LOGIN_KEY in config}"
+LOCAL_PORT="${SCREEN_LOCAL_PORT:-18793}"
+
+if [ ! -f "$SCREEN_TOKEN_FILE" ]; then
+  echo "missing screen token file: $SCREEN_TOKEN_FILE (get it via a secure channel, chmod 600)" >&2
+  exit 2
+fi
+TOKEN="$(cat "$SCREEN_TOKEN_FILE")"
+
+# Start the local forward on demand
+if ! curl -s -m 2 "http://127.0.0.1:$LOCAL_PORT/status" \
+      -H "Authorization: Bearer $TOKEN" -H "X-Agent-Id: $AGENT_ID" >/dev/null 2>&1; then
+  ssh -f -N -p "$RELAY_SSH_PORT" -i "$RELAY_LOGIN_KEY" \
+    -o StrictHostKeyChecking=accept-new -o ExitOnForwardFailure=yes \
+    -L "127.0.0.1:$LOCAL_PORT:127.0.0.1:18792" "$RELAY_SSH_TARGET" || {
+      echo "could not establish the forward: relay or PC tunnel may be offline" >&2; exit 3; }
+  sleep 1
+fi
+
+METHOD="GET"
+if [ "${1:-}" = "POST" ]; then METHOD="POST"; shift; fi
+PATH_PART="${1:?usage: win-screen [POST] /path [json-body]}"
+BODY="${2:-}"
+
+if [ "$METHOD" = "POST" ]; then
+  curl -s -X POST "http://127.0.0.1:$LOCAL_PORT$PATH_PART" \
+    -H "Authorization: Bearer $TOKEN" -H "X-Agent-Id: $AGENT_ID" \
+    -H 'Content-Type: application/json' ${BODY:+-d "$BODY"}
+else
+  curl -s "http://127.0.0.1:$LOCAL_PORT$PATH_PART" \
+    -H "Authorization: Bearer $TOKEN" -H "X-Agent-Id: $AGENT_ID"
+fi
+echo

@@ -1,0 +1,23 @@
+# muse-agent SSH config template: two hops to the Windows PC.
+# Copy to a private location, replace every <placeholder>, chmod 600.
+
+# Hop 1: your relay server (any VPS you control).
+Host muse-relay
+  HostName relay.example.com
+  Port 443
+  User <relay-login-user>
+  IdentityFile ~/.ssh/<relay-login-key>
+  StrictHostKeyChecking accept-new
+  ServerAliveInterval 30
+  ServerAliveCountMax 3
+
+# Hop 2: through the relay's reverse tunnel (127.0.0.1:2222) to the PC's sshd.
+# The PC's sshd must listen on loopback only (see docs/SETUP.md).
+Host winpc
+  HostName 127.0.0.1
+  Port 2222
+  IdentityFile ~/.ssh/id_agent_windows
+  ProxyJump muse-relay
+  StrictHostKeyChecking accept-new
+  ServerAliveInterval 30
+  ServerAliveCountMax 3

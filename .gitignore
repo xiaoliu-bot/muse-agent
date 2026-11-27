@@ -1,0 +1,33 @@
+# Secrets -- never commit these. The scanner in tools/ is the second line.
+.secrets/
+*.env
+!*.example.env
+config.env
+config.json
+token.txt
+*token*.txt
+id_agent_*
+id_muse_*
+*.key
+*.pem
+ssh-keys/
+
+# Runtime state on the PC side
+env.json
+lease.json
+ops.jsonl
+ops-*.jsonl
+runs/
+STATUS.md
+python-path.txt
+
+# Build / vendor / media
+dist/
+*.zip
+*.exe
+*.msi
+.venv/
+__pycache__/
+*.png
+*.jpg
+*.jpeg
