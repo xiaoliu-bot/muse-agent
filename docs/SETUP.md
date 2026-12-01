@@ -89,6 +89,14 @@ the agent host:
 Daily use: `start-all.bat` when you want the agent to have access,
 `stop-all.bat` when you don't. Nothing here auto-starts the tunnel.
 
+Optional: `pc/connect-pack/` deliberately changes that last point.
+It installs the tunnel as a hidden scheduled task (starts at logon,
+reconnects with backoff, single instance, one-window install) for
+setups where the tunnel should simply stay up. The screen agent
+still runs from `start-all.bat`; the pack covers the tunnel only.
+See `pc/connect-pack/README.txt`, and section 5 of `relay/README.md`
+for the matching relay-side setting.
+
 ## 7. Optional: VNC
 
 If you also want interactive remote desktop for yourself, install a

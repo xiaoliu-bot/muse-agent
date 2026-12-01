@@ -49,3 +49,29 @@ ss -tlnp | grep -E '2222|18792'   # both must show 127.0.0.1 only
 
 If either shows `0.0.0.0` or a public address, stop and fix the
 forwarding before doing anything else.
+
+## 5. Optional: reap dead tunnel sessions
+
+If the PC's network drops hard (router reboot, ISP outage), the relay
+may keep the dead tunnel session - and its forwarded ports - until
+the OS TCP stack gives up, which can take hours. The PC's reconnect
+then fails with `remote port forwarding failed` even though the PC is
+back online. Stock sshd does not probe the tunnel user at all
+(`ClientAliveInterval` defaults to 0).
+
+Fix, scoped to the tunnel user only - other users are unaffected:
+
+```sh
+# /etc/ssh/sshd_config.d/60-tunnel-alive.conf
+Match User tunnel
+    ClientAliveInterval 60
+    ClientAliveCountMax 3
+```
+
+Validate with `sudo sshd -t` **before** reloading, then reload (do
+not restart) the SSH service. With this in place, a tunnel session
+that stops answering is closed within about 3 minutes and its ports
+freed, so a reconnecting PC succeeds quickly after an outage. The
+PC-side watchdog in `pc/connect-pack/` is written to behave sanely
+while it waits: it recognizes the "port busy" answer and backs off
+instead of hammering the held port.

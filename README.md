@@ -22,7 +22,10 @@ You bring your own agent, your own relay server, and your own keys.
 ```
 
 - The PC dials **out** to the relay and holds a reverse tunnel open
-  (`pc/start-tunnel.bat`). Nothing on the PC listens on the network:
+  (`pc/start-tunnel.bat`). For an always-on setup, `pc/connect-pack/`
+  replaces that window with a hidden scheduled task that reconnects
+  forever with backoff and refuses to ever run two tunnels at once.
+  Nothing on the PC listens on the network:
   sshd is bound to `127.0.0.1`, the screen agent binds `127.0.0.1` only,
   and the forwarded ports on the relay bind loopback only.
 - The agent host reaches the PC through the relay (`agent-side/win-ssh`,
@@ -72,7 +75,7 @@ authorized to operate.
 
 | Path | What |
 |---|---|
-| `pc/` | Runs on the Windows PC: command wrapper, lease, screen agent, env probe, start/stop scripts |
+| `pc/` | Runs on the Windows PC: command wrapper, lease, screen agent, env probe, start/stop scripts, and `connect-pack/` (windowless self-healing tunnel) |
 | `agent-side/` | Runs where your agent lives: `win-ssh`, `win-screen`, config templates |
 | `relay/` | How to provision the restricted tunnel account on your relay |
 | `docs/` | Scheduler protocol, agent registry, onboarding, setup guide |
