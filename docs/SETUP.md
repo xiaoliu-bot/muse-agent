@@ -90,10 +90,11 @@ Daily use: `start-all.bat` when you want the agent to have access,
 `stop-all.bat` when you don't. Nothing here auto-starts the tunnel.
 
 Optional: `pc/connect-pack/` deliberately changes that last point.
-It installs the tunnel as a hidden scheduled task (starts at logon,
-reconnects with backoff, single instance, one-window install) for
-setups where the tunnel should simply stay up. The screen agent
-still runs from `start-all.bat`; the pack covers the tunnel only.
+It installs all three channels as hidden scheduled tasks (start at
+logon, one-window install): the tunnel (reconnects with backoff,
+single instance), a tray icon with the connection state and a
+Disconnect/Reconnect menu, and the screen agent. It is for setups
+where the PC should simply stay reachable.
 See `pc/connect-pack/README.txt`, and section 5 of `relay/README.md`
 for the matching relay-side setting.
 

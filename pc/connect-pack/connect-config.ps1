@@ -17,4 +17,10 @@ $ConnectConfig = @{
     Forwards    = @('2222:127.0.0.1:22', '18792:127.0.0.1:18792')
     # Scheduled task name created by the installer.
     TaskName    = 'muse-agent-tunnel'
+    # Screen agent: listens on 127.0.0.1 only, reached through the
+    # tunnel (keep this port in step with the Forwards list above).
+    ScreenPort     = 18792
+    ScreenTaskName = 'muse-agent-screen'
+    # Tray icon task (connection indicator with a Disconnect switch).
+    TrayTaskName   = 'muse-agent-tray'
 }

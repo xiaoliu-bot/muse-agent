@@ -38,3 +38,32 @@ if (Test-Path $logFile) {
 } else {
     Write-Host '[muse-connect] no watchdog log yet.'
 }
+
+# ---- tray icon ------------------------------------------------------------
+$trayTask = Get-ScheduledTask -TaskName $ConnectConfig.TrayTaskName -ErrorAction SilentlyContinue
+$trayN = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and ($_.CommandLine -match 'tray\.ps1') }).Count
+Write-Host ''
+if ($trayTask) { Write-Host "[muse-connect] tray task $($ConnectConfig.TrayTaskName) state: $($trayTask.State); icon processes: $trayN" }
+else { Write-Host '[muse-connect] tray task NOT found.' }
+
+# ---- screen agent -----------------------------------------------------------
+$AgentDir = Join-Path $env:USERPROFILE 'muse-agent'
+$ScreenPort = [int]$ConnectConfig.ScreenPort
+$CfgPath = Join-Path $AgentDir 'config.json'
+if (Test-Path $CfgPath) {
+    try { $p = (Get-Content $CfgPath -Raw | ConvertFrom-Json).port; if ($p) { $ScreenPort = [int]$p } } catch { }
+}
+$screenState = 'not answering'
+$TokenFile = Join-Path $AgentDir 'token.txt'
+if (Test-Path $TokenFile) {
+    $tok = (Get-Content $TokenFile -Raw).Trim()
+    try {
+        $resp = Invoke-WebRequest -Uri "http://127.0.0.1:$ScreenPort/status" `
+            -Headers @{ Authorization = "Bearer $tok"; 'X-Agent-Id' = 'status' } `
+            -UseBasicParsing -TimeoutSec 3
+        if ($resp.StatusCode -eq 200) { $screenState = 'answering (OK)' }
+    } catch { }
+}
+$screenTask = Get-ScheduledTask -TaskName $ConnectConfig.ScreenTaskName -ErrorAction SilentlyContinue
+Write-Host "[muse-connect] screen task $($ConnectConfig.ScreenTaskName) state: $($screenTask.State); agent on 127.0.0.1:$ScreenPort : $screenState"
